@@ -1,0 +1,20 @@
+{
+    "name": "Sattvic",
+    "short_name": "Sattvic",
+    "start_url": "index.html",
+    "display": "standalone",
+    "background_color": "D9CA9C",
+    "theme_color": "D9CA9C",
+    "icons": [
+        {
+            "src": "logo.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "logo.png",
+            "sizes": "554x554",
+            "type": "image/png"
+        }
+    ]
+}

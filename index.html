@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sattvic | Global Food Audit Simulation</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/quagga/0.12.1/quagga.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        :root { 
+            --safe: #27ae60; --warn: #f39c12; --danger: #e74c3c; 
+            --dark: #1a1a1a; --blue: #2980b9; --light: #f8f9fa; 
+            --premium: linear-gradient(135deg, #111 0%, #333 100%); 
+        }
+        
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f5; margin: 0; padding: 5px; color: #333; overflow-x: hidden; }
+
+        #legal-gate { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.98); z-index: 10000; display: flex; align-items: center; justify-content: center; 
+        }
+        .legal-box { background: white; padding: 20px; border-radius: 25px; width: 90%; max-width: 450px; text-align: center; border: 6px solid #ff0000; box-sizing: border-box; }
+        .legal-warning { color: red; font-weight: 900; font-size: 20px; margin-bottom: 10px; }
+        .scroll-text { text-align: left; font-size: 11px; background: #fff4f4; padding: 12px; border-radius: 10px; height: 180px; overflow-y: auto; border: 1px solid #ddd; line-height: 1.5; }
+
+        .app-card { width: 100%; max-width: 550px; margin: 10px auto; background: white; border-radius: 30px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); overflow: hidden; display: none; border: 1px solid #ddd; box-sizing: border-box; }
+        
+        .header { padding: 30px 15px; text-align: center; background: var(--premium); color: white; border-bottom-left-radius: 35px; border-bottom-right-radius: 35px; position: relative; }
+        .logo { height: 70px; max-width: 100%; object-fit: contain; margin-bottom: 10px; }
+        .title { font-size: 22px; font-weight: 900; text-transform: uppercase; margin: 0; }
+        .sim-tag { position: absolute; top: 10px; right: 15px; background: red; color: white; font-size: 7px; padding: 3px 6px; border-radius: 4px; font-weight: 900; }
+
+        .container { padding: 20px; }
+        .input-group { display: flex; background: #f0f2f5; border-radius: 15px; padding: 5px; border: 2px solid #eee; margin-bottom: 15px; }
+        .manual-input { flex: 1; border: none; background: transparent; padding: 10px; font-size: 15px; font-weight: bold; outline: none; width: 50%; }
+        .btn-go { background: var(--dark); color: white; border: none; border-radius: 12px; padding: 0 15px; cursor: pointer; font-weight: 900; }
+
+        #interactive { width: 100%; height: 200px; border-radius: 20px; overflow: hidden; margin-bottom: 15px; border: 3px solid #333; display: none; }
+        .btn-scan { width: 100%; padding: 18px; border-radius: 15px; border: none; background: var(--premium); color: white; font-weight: 800; cursor: pointer; font-size: 15px; }
+
+        .result-panel { display: none; padding: 15px; }
+        .p-header { display: flex; flex-direction: row; gap: 15px; align-items: center; margin-bottom: 20px; }
+        .p-img-box { text-align: center; }
+        .p-img { width: 100px; height: 100px; object-fit: contain; border-radius: 20px; border: 1px solid #eee; padding: 8px; background: #fff; }
+        .img-src { display: block; font-size: 7px; color: #999; margin-top: 4px; text-decoration: none; }
+        
+        .badge { padding: 5px 10px; border-radius: 8px; font-size: 9px; font-weight: 900; color: white; text-transform: uppercase; margin: 2px; display: inline-block; }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 15px 0; }
+        .card { padding: 12px; border-radius: 15px; background: var(--light); border-left: 5px solid #ccc; }
+        .card-label { font-size: 8px; font-weight: 800; color: #777; text-transform: uppercase; }
+        .card-val { font-size: 14px; font-weight: 900; display: block; margin: 2px 0; }
+        .card-ind { font-size: 8px; font-weight: 900; text-transform: uppercase; }
+        
+        .good { border-left-color: var(--safe) !important; color: var(--safe); }
+        .bad { border-left-color: var(--danger) !important; color: var(--danger); }
+        .mid { border-left-color: var(--warn) !important; color: var(--warn); }
+
+        .sec-title { font-size: 12px; font-weight: 900; border-left: 5px solid #111; padding-left: 10px; margin: 25px 0 12px; text-transform: uppercase; }
+        .info-box { background: #fff; padding: 15px; border-radius: 15px; border: 1px solid #eee; font-size: 12px; line-height: 1.5; margin-bottom: 12px; word-wrap: break-word; }
+        
+        .footer { text-align: center; padding: 30px 15px; font-size: 10px; color: #999; border-top: 1px solid #eee; line-height: 1.6; }
+        .btn-download { width: 100%; padding: 20px; border-radius: 15px; border: 2px solid #111; background: #fff; font-weight: 900; cursor: pointer; margin-top: 12px; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div id="legal-gate">
+    <div class="legal-box">
+        <div class="legal-warning">STRICT DISCLAIMER</div>
+        <div class="scroll-text">
+            <b>1. NATURE OF THE PLATFORM (ENTERTAINMENT & EDUCATION):</b> This website (hereinafter "the Platform") is an automated data-processing tool designed for educational and <strong>ENTERTAINMENT PURPOSES ONLY.</strong> It retrieves public nutritional data via API from Open Food Facts and provides a <strong>MATHEMATICAL SIMULATION </strong>of nutrient levels.<br><br>
+            <b>2. NO LEGAL OR MEDICAL VALIDITY: </b> Non-Medical Data: All labels (such as "Good," "Bad," "Very Good," or "Very Bad") and reports generated by this Platform are legally and medically INVALID they are <strong>GENERATED BY CODE</strong> that's why they can be wrong. So double check the given results. Not a Professional Verdict: This Platform is <b> NOT a certified medical or diagnostic tool </b>. The information provided here must not be used as a basis for any health-related decisions, medical diagnosis, or legal proceedings.<br><br>
+            <b>3. SCIENTIFIC BENCHMARKING (WHO GUIDELINES):</b> Algorithmic Interpretation: The categorization of nutrients (Proteins, Carbohydrates, Energy, Salt, Sugar, Fibers, Fats) is based on an automated code that references World Health Organization (WHO) nutritional benchmarks given results can be wrong so double check it. <b>Simulation Only:</b> These categorizations are a "Digital Simulation" of how a product's data aligns with WHO limits and do not reflect the actual health impact on an individual user.<br><br>
+            <b>4. DATA TRANSPARENCY:</b> Data is retrieved via API from <a href="https://world.openfoodfacts.org/">Open Food Facts</a>.<br><br>
+            <b>5. INTERMEDIARY STATUS & SECTION 79 (INDIA):</b> Safe Harbor: The Platform operates as an "Intermediary" under Section 79 of the Information Technology Act, 2000 (India). We do not <b>AUTHOR </b>, <b>OWN</b>, or <b>VERIFY </b> the raw data provided by the public source. Third-Party Content: We act as a technical conduit for public data. We are not responsible for any inaccuracies, errors, or outdated information retrieved from the Open Food Facts API.
+            <b>6.LIMITATION OF LIABILITY & GLOBAL COMPLIANCE:</b>As-Is" Basis: The Platform is provided on an <b>"AS IS"</b> and <b>"AS AVAILABLE"</b> basis. To the fullest extent permitted by law (in India and globally), the developer disclaims all liability for any direct, indirect, or incidental damages. <b>No Brand Targeting: Analysis is performed by a neutral algorithm. No brand is specifically targeted, defamed, or attacked</b>. Fair Dealing: Product names and images are used for criticism, review, and informational purposes under Section 52 of the Indian Copyright Act, 1957 and international "Fair Use" principles.<br><br>
+            <b>6. GRIEVANCE REDRESSAL & TAKEDOWN POLICY:</b>In compliance with the Indian IT Rules 2021, if you are a brand owner or user who identifies incorrect or infringing data, please contact our Grievance Officer: <b>Email ID: [<span style=" color: red;">mukeshraj21@outlook.com</span>]</b> Resolution: Legitimate requests for data removal or correction will be processed as per statutory timelines.<br><br>
+            <b>7. USER ACKNOWLEDGMENT:</b>By using this Platform, you agree that: You understand this is a <b>mathematical simulation for entertainment</b> and awareness. You will not hold the developer liable for any health outcomes or business losses. You acknowledge that the results have no standing in a court of law or medical clinic.<br><br>
+            <b>8.</b><u>This website is a visual interface for public data. We do not provide opinions, health advice, or product rankings.</u><br><br>
+        </div>
+        <label style="display:block; margin:15px 0; font-size:11px; font-weight:bold; cursor:pointer; color: red;">
+            <input type="checkbox" id="agree"> I TOTALLY AGREE.
+        </label>
+        <button class="btn-scan" onclick="unlock()">ENTER SIMULATOR</button>
+    </div>
+</div>
+
+<div class="app-card" id="app">
+    <div class="header" id="report-header">
+        <div class="sim-tag">SIMULATION MODE</div>
+        <img id="main-logo" src="logo.png" class="logo" crossOrigin="anonymous" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3075/3075977.png'">
+        <h1 class="title">Sattvic</h1>
+        <span class="subtitle">GLOBAL NUTRITION SIMULATOR 2026</span>
+    </div>
+
+    <div class="container" id="home">
+        <div class="input-group">
+            <input type="number" id="barcode-in" class="manual-input" placeholder="Barcode...">
+            <button class="btn-go" onclick="search()">AUDIT</button>
+        </div>
+        <div id="interactive"></div>
+        <button class="btn-scan" id="scan-btn" onclick="toggleScan()">⚡ START CAMERA SCANNER</button>
+    </div>
+
+    <div class="result-panel" id="result">
+        <div id="audit-report" style="background:white; padding-bottom:15px; width: 100%;">
+            <div id="ss-header" style="display:none; text-align:center; padding:20px; border-bottom:5px solid #111; background:#f9f9f9;">
+                <h1 style="margin:0; font-size: 18px;">SIMULATED NUTRITION AUDIT</h1>
+                <small id="ts"></small>
+            </div>
+
+            <div class="p-header" style="padding:15px;">
+                <div class="p-img-box">
+                    <img id="p-img" class="p-img" src="" crossOrigin="anonymous">
+                    <a id="p-img-source" class="img-src" href="#" target="_blank">Source: OpenFoodFacts</a>
+                </div>
+                <div style="flex:1; min-width: 0;">
+                    <h2 id="p-name" style="margin:0; font-size:18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></h2>
+                    <p id="p-brand" style="color:var(--blue); font-weight:900; margin:3px 0; font-size: 14px;"></p>
+                    <div id="badges"></div>
+                </div>
+            </div>
+
+            <div style="padding: 0 15px;">
+                <h3 class="sec-title">Nutritional Kundali (Simulation)</h3>
+                <div class="grid" id="kundali-grid"></div>
+
+                <h3 class="sec-title">Info</h3>
+                <div class="info-box" style="border-left: 5px solid var(--blue);">
+                    <p><b>To:</b> <span id="r-comp">Peers Simulation</span></p>
+                    <p><b>Category:</b> <span id="r-cat"></span></p>
+                </div>
+
+                <h3 class="sec-title">Logistics & Supply</h3>
+                <div class="info-box">
+                    <p><b>Barcode:</b> <span id="r-bar"></span></p>
+                    <p><b>Quantity:</b> <span id="r-qty"></span></p>
+                    <p><b>MFG:</b> <span id="r-mfg"></span></p>
+                    <p><b>Origin:</b> <span id="r-ori"></span></p>
+                    <p><b>Markets:</b> <span id="r-cnt"></span></p>
+                </div>
+
+                <h3 class="sec-title">Ingredients & Quality</h3>
+                <div class="info-box">
+                    <p><b>Ingredients:</b> <span id="r-ing" style="font-size:10px;"></span></p>
+                    <p><b>Labels:</b> <span id="r-lab"></span></p>
+                </div>
+
+                <h3 class="sec-title">Packaging</h3>
+                <div class="info-box">
+                    <p><b>Type:</b> <span id="r-pt"></span></p>
+                    <p><b>Material:</b> <span id="r-pm"></span></p>
+                </div>
+            </div>
+
+            <div class="footer">
+                <b>Source:</b> <a id="ext-link" href="https://world.openfoodfacts.org/" target="_blank">Open Food Facts Data</a><br>
+                Disclaimer: This report is a mathematical simulation for entertainment and educational purposes only. Reports may be inaccurate or wrong as they depend on third-party public data. This information is legally and medically invalid. Use at your own risk [<a href="javascript:void(0)" onclick="showAgreement()" style="color:blue; font-weight:bold; text-decoration:none; font-size:10px;">READ TERMS AND CONDITIONS OR USER AGGREMENT</a>]. <br>
+                © 2026 Sattvic Intermediary Project (For Only This Website) made by Ishu Kumar Mehta.
+            </div>
+        </div>
+        <button class="btn-download" onclick="download()">📸 DOWNLOAD REPORT</button>
+        <button class="btn-scan" style="background:#888;" onclick="location.reload()">↺ NEW SIMULATION</button>
+    </div>
+</div>
+
+<script>
+    // unlock function here
+    let unlockedSafely = false;
+    let securityCheck = null;
+
+    function startSecurity() {
+        securityCheck = setInterval(() => {
+            const gate = document.getElementById('legal-gate');
+            if (gate && gate.style.display === 'none' && !unlockedSafely) {
+                location.reload(); 
+            }
+        }, 500);
+    }
+    startSecurity();
+
+    function unlock() { 
+        if(document.getElementById('agree').checked) { 
+            unlockedSafely = true; 
+            clearInterval(securityCheck);
+            document.getElementById('legal-gate').style.display='none'; 
+            document.getElementById('app').style.display='block'; 
+        } else alert("Please agree to the disclaimer."); 
+    }
+
+    function showAgreement() {
+        unlockedSafely = false;
+        document.getElementById('app').style.display='none';
+        document.getElementById('legal-gate').style.display='flex';
+        document.getElementById('agree').checked = false;
+        startSecurity();
+    }
+    
+    
+    
+    
+    
+    
+    let isScanning = false;
+    function toggleScan() {
+        const div = document.getElementById('interactive');
+        if (!isScanning) {
+            div.style.display = 'block'; 
+            Quagga.init({ inputStream: { name: "Live", type: "LiveStream", target: div, constraints: { facingMode: "environment" } }, decoder: { readers: ["ean_reader"] } }, (err) => { if(!err) Quagga.start(); });
+            Quagga.onDetected((d) => { toggleScan(); fetchP(d.codeResult.code); });
+        } else { Quagga.stop(); div.style.display = 'none'; }
+        isScanning = !isScanning;
+    }
+
+    function search() { const c = document.getElementById('barcode-in').value; if(c) fetchP(c); }
+
+    async function fetchP(code) {
+        try {
+            const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${code}.json`);
+            const d = await res.json();
+            if(d.status !== 1) return alert("No Data.");
+            const p = d.product; const n = p.nutriments;
+            document.getElementById('home').style.display = 'none';
+            document.getElementById('result').style.display = 'block';
+
+            document.getElementById('p-img').src = p.image_url || '';
+            document.getElementById('p-img-source').href = `https://world.openfoodfacts.org/product/${code}`;
+            document.getElementById('p-name').innerText = p.product_name || "Unknown";
+            document.getElementById('p-brand').innerText = (p.brands || "Market Brand").toUpperCase();
+            document.getElementById('ext-link').href = `https://world.openfoodfacts.org/product/${code}`;
+
+            const analysis = p.ingredients_analysis_tags || [];
+            const ingText = (p.ingredients_text || "").toLowerCase();
+            let b = "";
+            if(analysis.includes('en:non-vegetarian') || ingText.includes('meat')) b += '<span class="badge" style="background:var(--danger)">Non-Veg</span>';
+            else if(ingText.includes('egg')) b += '<span class="badge" style="background:var(--warn)">Contains Egg</span>';
+            else b += '<span class="badge" style="background:var(--safe)">Pure Veg</span>';
+            
+            document.getElementById('badges').innerHTML = b + 
+                `<span class="badge" style="background:#8e44ad">NOVA: ${p.nova_group || '?'}</span>` +
+                `<span class="badge" style="background:var(--blue)">Nutri: ${p.nutriscore_grade?.toUpperCase() || '?'}</span>`;
+
+            const items = [
+                { l: 'Energy', v: (n['energy-kcal_100g'] || 0) + ' kcal', c: n['energy-kcal_100g'] > 400 ? 'bad' : 'good', i: n['energy-kcal_100g'] > 400 ? 'BAD' : 'GOOD' },
+                { l: 'Sugar', v: (n.sugars_100g || 0) + 'g', c: n.sugars_100g > 12 ? 'bad' : 'good', i: n.sugars_100g > 12 ? 'BAD' : 'GOOD' },
+                { l: 'Fats', v: (n.fat_100g || 0) + 'g', c: n.fat_100g > 18 ? 'bad' : 'good', i: n.fat_100g > 18 ? 'BAD' : 'GOOD' },
+                { l: 'Protein', v: (n.proteins_100g || 0) + 'g', c: 'good', i: 'GOOD' },
+                { l: 'Fiber', v: (n.fiber_100g || 0) + 'g', c: n.fiber_100g < 2 ? 'mid' : 'good', i: n.fiber_100g < 2 ? 'MID' : 'GOOD' },
+                { l: 'Carbs', v: (n.carbohydrates_100g || 0) + 'g', c: 'good', i: 'GOOD' },
+                { l: 'Salt', v: (n.salt_100g || 0) + 'g', c: n.salt_100g > 1.2 ? 'bad' : 'good', i: n.salt_100g > 1.2 ? 'BAD' : 'GOOD' }
+            ];
+            document.getElementById('kundali-grid').innerHTML = items.map(x => `<div class="card ${x.c}"><span class="card-label">${x.l}</span><span class="card-val">${x.v}</span><span class="card-ind">${x.i}</span></div>`).join('');
+
+            document.getElementById('r-bar').innerText = p.code;
+            document.getElementById('r-qty').innerText = p.quantity || "N/A";
+            document.getElementById('r-mfg').innerText = p.manufacturing_places || "N/A";
+            document.getElementById('r-ori').innerText = p.origins || "N/A";
+            document.getElementById('r-cnt').innerText = p.countries || "N/A";
+            document.getElementById('r-ing').innerText = p.ingredients_text || "N/A";
+            document.getElementById('r-lab').innerText = p.labels || "Standard Reference";
+            document.getElementById('r-pt').innerText = p.packaging || "N/A";
+            document.getElementById('r-pm').innerText = p.packaging_materials_tags || "N/A";
+            document.getElementById('r-cat').innerText = p.categories || "Food/Beverage";
+            document.getElementById('r-comp').innerText = "Category: " + (p.categories?.split(',')[0] || "General");
+
+        } catch(e) { alert("Data Error!"); }
+    }
+
+    function download() {
+        const area = document.getElementById('audit-report');
+        document.getElementById('ss-header').style.display = 'block';
+        document.getElementById('ts').innerText = "Simulated on: " + new Date().toLocaleString();
+        html2canvas(area, { scale: 2, useCORS: true, backgroundColor: "#ffffff" }).then(canvas => {
+            const link = document.createElement('a'); link.download = `SattvicReport_${Date.now()}.png`; 
+            link.href = canvas.toDataURL("image/png"); link.click();
+            document.getElementById('ss-header').style.display = 'none';
+        });
+    }
+</script>
+<script>
+        if ('serviceWorker' in navigator) {
+    navigator.serviceWorker
+      .register('sw.js')
+      .then((registration) => {
+        console.log('Service Worker registered with scope:', registration.scope);
+      })
+      .catch((error) => {
+        console.log('Service Worker registration failed:', error);
+      });
+  } 
+</script>
+</body>
+</html>
